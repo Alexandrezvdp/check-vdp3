@@ -1379,11 +1379,15 @@ function counterPeriodInput(){
 }
 async function renderCounters(){
  const root=document.getElementById("page-counters");if(!root)return;
- root.innerHTML=`<div class="card"><h2>⏱️ Compteurs</h2><p class="muted">Saisissez les relevés des bateaux chaque semaine et ceux du site VDP chaque mois. Les tableaux et graphiques présentent les consommations hebdomadaires et mensuelles, calculées à partir des écarts entre relevés.</p>
+ root.innerHTML=`<div class="card"><h2>⏱️ Compteurs</h2><p class="muted">Saisissez les relevés des bateaux chaque semaine et ceux du site VDP chaque mois. Les 20 compteurs du site sont regroupés par eau et électricité ; tableaux et graphiques présentent les consommations calculées entre relevés.</p>
  <div class="row" style="gap:6px;flex-wrap:wrap">${[...COUNTER_BOATS.map(x=>x.label),"Site VDP"].map(x=>`<button class="${counterTab===x?'':'secondary'}" onclick="selectCounterTab('${x.replace(/'/g,"\\'")}')">${esc(x)}</button>`).join("")}</div></div><div id="counterPanel" class="card">Chargement des relevés…</div>`;
  await loadCounterPanel();
 }
 async function selectCounterTab(tab){counterTab=tab;counterPeriodSelection="";await renderCounters()}
+function renderCounterSiteFields(metrics,existing){
+ const groups=[{title:"💧 Compteurs d’eau",items:metrics.map((m,i)=>({m,i})).filter(x=>x.m.startsWith("Eau -"))},{title:"⚡ Compteurs électriques",items:metrics.map((m,i)=>({m,i})).filter(x=>x.m.startsWith("Electricité (Kwh) -"))}];
+ return groups.map(g=>`<section style="margin:10px 0 16px"><h4 style="margin:8px 0">${g.title}</h4><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px">${g.items.map(({m,i})=>{const label=m.replace(/^Eau - /,"").replace(/^Electricité \(Kwh\) - /,"");return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,150px);gap:8px;align-items:end"><label>${esc(label)}<input type="number" step="0.01" id="counterMetric-${i}" value="${existing?.metrics?.[m]??''}" placeholder="Index compteur" style="width:100%"></label></div>`}).join("")}</div></section>`).join("");
+}
 async function loadCounterPanel(){
  const panel=document.getElementById("counterPanel");if(!panel)return;
  const {data,error}=await client.from("counter_readings").select("*").eq("asset",counterTab).order("period_key",{ascending:true});
@@ -1396,7 +1400,7 @@ async function loadCounterPanel(){
  counterPeriodSelection=selectedPeriod;
  const existing=counterRows.find(x=>x.period_type===type&&x.period_key===counterDateKey(type,selectedPeriod));
  const key=existing?.period_key||"";
- const fields=site?metrics.map((m,i)=>`<div class="grid" style="grid-template-columns:minmax(180px,1fr) minmax(130px,220px);align-items:end"><div><label>${esc(m)}</label></div><div><input type="number" step="0.01" id="counterMetric-${i}" value="${existing?.metrics?.[m]??''}" placeholder="Index compteur"></div></div>`).join(""):metrics.map(([k,label])=>`<div><label>${esc(label)}</label><input type="number" step="0.01" id="counterMetric-${k}" value="${existing?.metrics?.[k]??''}" placeholder="Index"></div>`).join("");
+ const fields=site?renderCounterSiteFields(metrics,existing):metrics.map(([k,label])=>`<div><label>${esc(label)}</label><input type="number" step="0.01" id="counterMetric-${k}" value="${existing?.metrics?.[k]??''}" placeholder="Index"></div>`).join("");
  panel.innerHTML=`<div class="row"><div class="grow"><h3>${esc(counterTab)}</h3><p class="small">${site?"Relevés mensuels":"Relevés hebdomadaires"}</p></div></div>
  <div class="card" style="background:#f8fbfc"><h3>＋ Saisir / modifier un relevé</h3>${counterPeriodInput()}<div class="${site?'':'grid'}" style="${site?'max-height:520px;overflow:auto;':''}">${fields}</div><label>Observations</label><textarea id="counterObservation" placeholder="Observations, anomalies, interventions…">${esc(existing?.observations||'')}</textarea><button onclick="saveCounterReading()">Enregistrer les relevés</button><span id="counterSaveMsg" class="small"></span></div>
  ${boat?.service?renderEtoileServiceInfo():''}

@@ -1404,7 +1404,7 @@ async function loadCounterPanel(){
  panel.innerHTML=`<div class="row"><div class="grow"><h3>${esc(counterTab)}</h3><p class="small">${site?"Relevés mensuels":"Relevés hebdomadaires"}</p></div></div>
  <div class="card" style="background:#f8fbfc"><h3>＋ Saisir / modifier un relevé</h3>${counterPeriodInput()}<div class="${site?'':'grid'}" style="${site?'max-height:520px;overflow:auto;':''}">${fields}</div><label>Observations</label><textarea id="counterObservation" placeholder="Observations, anomalies, interventions…">${esc(existing?.observations||'')}</textarea><button onclick="saveCounterReading()">Enregistrer les relevés</button><span id="counterSaveMsg" class="small"></span></div>
  ${boat?.service?renderEtoileServiceInfo():''}
- <h3>Évolution des compteurs</h3><div class="grid"><div><label>Compteur à afficher</label><select id="counterChartMetric" onchange="drawCounterChart()">${(site?metrics:metrics.map(x=>x[1])).map((m,i)=>`<option value="${site?m:metrics[i][0]}">${esc(m)}</option>`).join("")}</select></div></div><div id="counterChart" style="margin-top:12px"></div>
+ <h3>Évolution de l'ensemble des compteurs</h3><p class="small muted">Chaque compteur est représenté par une courbe de couleur différente. Les valeurs correspondent aux consommations mensuelles.</p><div id="counterChart" style="margin-top:12px"></div>
  <h3>Historique et consommations</h3><div class="small muted">${site?"Consommation mensuelle = différence avec le relevé du mois précédent.":"Consommation hebdomadaire = différence avec le relevé précédent ; consommation mensuelle = somme des consommations hebdomadaires du mois."}</div><div style="overflow:auto"><table><thead><tr><th>${site?"Mois":"Semaine"}</th>${metrics.map(x=>{const k=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;return `<th>${esc(l)} — index</th><th>${site?"Conso. mensuelle":"Conso. hebdo"} (${esc(l)})</th>${site?'':`<th>Conso. mensuelle (${esc(l)})</th>`}`}).join("")}<th>Observations</th></tr></thead><tbody>${renderCounterHistoryRows(site,metrics,counterRows)}</tbody></table></div>`;
  document.getElementById("counterPeriod").addEventListener("change",()=>loadCounterPanel());
  drawCounterChart();
@@ -1422,17 +1422,24 @@ function renderEtoileServiceInfo(){
  return `<div class="card"><h3>🛠️ Vidanges et remplacement des filtres — Paris Étoile</h3><div class="grid"><div class="notice">Prochaine vidange Bd dans : <b>${Number.isFinite(oilBd)?oilBd.toFixed(1):"—"} h</b></div><div class="notice">Prochaine vidange Td dans : <b>${Number.isFinite(oilTd)?oilTd.toFixed(1):"—"} h</b></div><div class="notice">Prochain remplacement des filtres dans : <b>${Number.isFinite(filter)?filter.toFixed(1):"—"} h</b></div></div><p class="small">Calculs basés sur les derniers index moteur et les derniers index de visite renseignés.</p></div>`;
 }
 function drawCounterChart(){
- const box=document.getElementById("counterChart"),sel=document.getElementById("counterChartMetric");if(!box||!sel)return;
- const site=counterTab==="Site VDP",key=sel.value;
- const valid=counterRows.filter(r=>r.period_type===(site?"month":"week")&&r.metrics&&r.metrics[key]!==null&&r.metrics[key]!==undefined&&r.metrics[key]!=="");
- if(!valid.length){box.innerHTML='<p class="small muted">Aucune donnée disponible pour ce graphique. Enregistrez des relevés pour commencer le suivi.</p>';return}
- const consumption=counterConsumptionMap(valid,key),months=Object.keys(consumption.monthly).sort();
- if(!months.length){box.innerHTML='<p class="small muted">Il faut au moins deux relevés successifs pour calculer une consommation.</p>';return}
- const vals=months.map(m=>consumption.monthly[m]),min=Math.min(0,...vals),max=Math.max(...vals),range=max-min||1,W=Math.max(760,months.length*85),H=280,p=48,step=(W-2*p)/Math.max(1,months.length-1);
- const pts=months.map((m,i)=>`${p+i*step},${H-p-(consumption.monthly[m]-min)*(H-2*p)/range}`).join(" ");
- const labels=months.map((m,i)=>{const [y,mo]=m.split("-");const label=new Date(Number(y),Number(mo)-1,1).toLocaleDateString("fr-FR",{month:"short",year:"2-digit"});const x=p+i*step;return `<text x="${x}" y="${H-12}" text-anchor="middle" font-size="11" fill="#52616b">${esc(label)}</text>`}).join("");
- const dots=months.map((m,i)=>{const v=consumption.monthly[m],x=p+i*step,y=H-p-(v-min)*(H-2*p)/range;return `<circle cx="${x}" cy="${y}" r="4" fill="#0b6b91"><title>${esc(m)} : ${v.toLocaleString("fr-FR",{maximumFractionDigits:2})}</title></circle>`}).join("");
- box.innerHTML=`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:320px" role="img" aria-label="Consommation mensuelle"><line x1="${p}" y1="${H-p}" x2="${W-p}" y2="${H-p}" stroke="#9aa8b2"/><polyline points="${pts}" fill="none" stroke="#0b6b91" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}${labels}<text x="${p}" y="18" font-size="11" fill="#52616b">${max.toLocaleString("fr-FR",{maximumFractionDigits:2})}</text><text x="${p}" y="${H-p+4}" font-size="11" fill="#52616b">${min.toLocaleString("fr-FR",{maximumFractionDigits:2})}</text></svg></div><div class="small">Consommation mensuelle · abscisse : mois · ${months.length} mois affiché(s).</div>`;
+ const box=document.getElementById("counterChart");if(!box)return;
+ const site=counterTab==="Site VDP",boat=COUNTER_BOATS.find(x=>x.label===counterTab);
+ const metrics=site?COUNTER_SITE_METRICS:boat.metrics.map(x=>x[0]);
+ const labels=site?COUNTER_SITE_METRICS:boat.metrics.map(x=>x[1]);
+ const palette=["#0b6b91","#e76f51","#2a9d8f","#8e5ea2","#e9c46a","#457b9d","#f4a261","#6a994e","#bc4749","#577590","#f94144","#43aa8b","#9b5de5","#f15bb5","#00bbf9","#90be6d","#f8961e","#277da1","#b56576","#6d597a"];
+ const series=metrics.map((key,i)=>{const valid=counterRows.filter(r=>r.period_type===(site?"month":"week")&&r.metrics&&r.metrics[key]!==null&&r.metrics[key]!==undefined&&r.metrics[key]!=="");const map=counterConsumptionMap(valid,key);return {key,label:labels[i],color:palette[i%palette.length],values:map.monthly};}).filter(x=>Object.keys(x.values).length);
+ if(!series.length){box.innerHTML='<p class="small muted">Il faut au moins deux relevés successifs pour calculer les consommations mensuelles.</p>';return;}
+ const months=[...new Set(series.flatMap(x=>Object.keys(x.values)))].sort();
+ const all=series.flatMap(x=>Object.values(x.values)).filter(Number.isFinite);
+ const min=Math.min(0,...all),max=Math.max(0,...all),range=max-min||1;
+ const W=Math.max(760,months.length*95),H=390,left=58,right=22,top=24,bottom=76,plotW=W-left-right,plotH=H-top-bottom;
+ const xAt=i=>left+(months.length===1?plotW/2:i*plotW/(months.length-1));
+ const yAt=v=>top+plotH-(v-min)*plotH/range;
+ const grid=[];for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,y=yAt(v);grid.push(`<line x1="${left}" y1="${y}" x2="${W-right}" y2="${y}" stroke="#dce3e8"/><text x="${left-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#52616b">${v.toLocaleString("fr-FR",{maximumFractionDigits:1})}</text>`);}
+ const xlabels=months.map((m,i)=>{const [y,mo]=m.split("-");const label=new Date(Number(y),Number(mo)-1,1).toLocaleDateString("fr-FR",{month:"short",year:"2-digit"});return `<text x="${xAt(i)}" y="${H-48}" text-anchor="middle" font-size="11" fill="#52616b">${esc(label)}</text>`}).join("");
+ const curves=series.map(s=>{const points=months.map((m,i)=>s.values[m]===undefined?null:`${xAt(i)},${yAt(s.values[m])}`).filter(Boolean);const circles=months.map((m,i)=>s.values[m]===undefined?"":`<circle cx="${xAt(i)}" cy="${yAt(s.values[m])}" r="3.5" fill="${s.color}"><title>${esc(s.label)} — ${esc(m)} : ${s.values[m].toLocaleString("fr-FR",{maximumFractionDigits:2})}</title></circle>`).join("");return `${points.length>1?`<polyline points="${points.join(" ")}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:""}${circles}`;}).join("");
+ const legend=series.map((s,i)=>`<span style="display:inline-flex;align-items:center;gap:5px;margin:3px 12px 3px 0;font-size:12px"><i style="display:inline-block;width:18px;height:4px;background:${s.color};border-radius:3px"></i>${esc(s.label)}</span>`).join("");
+ box.innerHTML=`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:320px;display:block" role="img" aria-label="Consommations mensuelles de tous les compteurs">${grid.join("")}<line x1="${left}" y1="${top}" x2="${left}" y2="${top+plotH}" stroke="#9aa8b2"/><line x1="${left}" y1="${top+plotH}" x2="${W-right}" y2="${top+plotH}" stroke="#9aa8b2"/>${curves}${xlabels}</svg></div><div style="display:flex;flex-wrap:wrap;margin-top:8px">${legend}</div><div class="small muted">Consommation mensuelle · abscisse : mois · ${series.length} compteur(s) représenté(s). Échelle verticale commune aux courbes.</div>`;
 }
 async function saveCounterReading(){
  const site=counterTab==="Site VDP",boat=COUNTER_BOATS.find(x=>x.label===counterTab),type=site?"month":"week";

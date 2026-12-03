@@ -1,1 +1,0 @@
-# check-vdp3

@@ -375,19 +375,19 @@ function renderBoatTaskBoard(){
  const names=Object.keys(grouped).sort((a,b)=>a.localeCompare(b,"fr"));
  const total=dayTasks.length, done=dayTasks.filter(t=>t.status==="done").length;
  panel.innerHTML=`<div class="row" style="align-items:flex-start"><div class="grow"><h2 style="margin:0">🗂️ Tâches à faire par bateau / site</h2><div class="small">${esc(fmt(selectedDate))} · ${pending.length} à faire · ${done} réalisée(s) · ${total} au total</div></div><span class="pill ${pending.length?"warn":"ok"}">${pending.length?pending.length+" à faire":"✓ Tout est réalisé"}</span></div>`+
- (names.length?`<div class="grid" style="margin-top:12px">${names.map(name=>{const list=grouped[name];return `<div class="card" style="margin:0;border-left:4px solid var(--accent,#2563eb)"><div class="row"><div class="grow"><h3 style="margin:0">⚓ ${esc(name)}</h3><div class="small">${list.length} tâche(s) à faire</div></div><span class="pill warn">${list.length}</span></div><div style="margin-top:10px">${list.map(t=>`<div style="padding:8px 0;border-top:1px solid #e5e7eb"><b>${esc(t.task)}</b>${t.operator_name?`<div class="small">👤 ${esc(t.operator_name)}</div>`:""}${t.task_comment?`<div class="small">💬 ${esc(t.task_comment)}</div>`:""}</div>`).join("")}</div><div class="row" style="margin-top:8px"><button class="secondary" onclick="showBoatTasks('${esc(name).replace(/'/g,"&#39;")}')">Voir les tâches</button></div></div>`}).join("")}</div>`:`<div class="empty" style="margin-top:12px">Aucune tâche à faire pour cette journée.</div>`);
+ (names.length?`<div class="grid" style="margin-top:12px">${names.map(name=>{const list=grouped[name];return `<div class="card" style="margin:0;border-left:4px solid var(--accent,#2563eb)"><div class="row"><div class="grow"><h3 style="margin:0">⚓ ${esc(name)}</h3><div class="small">${list.length} tâche(s) à faire</div></div><span class="pill warn">${list.length}</span></div><div style="margin-top:10px">${list.map(t=>`<div style="padding:8px 0;border-top:1px solid #e5e7eb"><b>${esc(t.task)}</b>${Number(t.reschedule_count||0)>0?`<div class="small" style="color:#9a3412;font-weight:600">↻ Replanifiée ${Number(t.reschedule_count)} fois</div>`:""}${t.operator_name?`<div class="small">👤 ${esc(t.operator_name)}</div>`:""}${t.task_comment?`<div class="small">💬 ${esc(t.task_comment)}</div>`:""}</div>`).join("")}</div><div class="row" style="margin-top:8px"><button class="secondary" onclick="showBoatTasks('${esc(name).replace(/'/g,"&#39;")}')">Voir les tâches</button></div></div>`}).join("")}</div>`:`<div class="empty" style="margin-top:12px">Aucune tâche à faire pour cette journée.</div>`);
 }
 function showBoatTasks(name){
  const rows=tasks.filter(t=>t.task_date===selectedDate && (t.boat_name||"Site non renseigné")===name);
  const panel=document.getElementById("dayPanel");
  if(!panel)return;
  panel.scrollIntoView({behavior:"smooth",block:"start"});
- panel.innerHTML=`<div class="row"><div class="grow"><h2 style="margin:0">⚓ ${esc(name)}</h2><div class="small">${esc(fmt(selectedDate))} · ${rows.length} tâche(s)</div></div><button class="secondary" onclick="renderDayPanel()">Voir toute la journée</button></div>`+(rows.length?rows.map(t=>`<div class="task ${t.status==="done"?"done":""}"><div class="row"><div class="grow"><b>${esc(t.task)}</b><div class="small">👤 ${esc(t.operator_name||"Non renseigné")}</div>${t.task_comment?`<div class="small" style="margin-top:5px">💬 ${esc(t.task_comment)}</div>`:""}</div><span class="pill ${t.status==="done"?"ok":"warn"}">${t.status==="done"?"✓ Réalisée":"À faire"}</span></div></div>`).join(""):`<p class="muted">Aucune tâche pour ce bateau / site.</p>`);
+ panel.innerHTML=`<div class="row"><div class="grow"><h2 style="margin:0">⚓ ${esc(name)}</h2><div class="small">${esc(fmt(selectedDate))} · ${rows.length} tâche(s)</div></div><button class="secondary" onclick="renderDayPanel()">Voir toute la journée</button></div>`+(rows.length?rows.map(t=>`<div class="task ${t.status==="done"?"done":""}"><div class="row"><div class="grow"><b>${esc(t.task)}</b>${Number(t.reschedule_count||0)>0?`<div class="small" style="color:#9a3412;font-weight:600">↻ Replanifiée ${Number(t.reschedule_count)} fois</div>`:""}<div class="small">👤 ${esc(t.operator_name||"Non renseigné")}</div>${t.status==="done"&&t.completion_notes?`<div class="small" style="margin-top:5px">🛠️ ${esc(t.completion_notes)}</div>`:""}${t.task_comment?`<div class="small" style="margin-top:5px">💬 ${esc(t.task_comment)}</div>`:""}</div><span class="pill ${t.status==="done"?"ok":"warn"}">${t.status==="done"?"✓ Réalisée":"À faire"}</span></div></div>`).join(""):`<p class="muted">Aucune tâche pour ce bateau / site.</p>`);
 }
 function renderDayPanel(){
  const ts=tasks.filter(t=>t.task_date===selectedDate);
  document.getElementById("dayPanel").innerHTML=`<div class="row"><div class="grow"><h2 style="margin:0;text-transform:capitalize">${fmt(selectedDate)}</h2><div class="small">${ts.length} tâche(s)</div></div><button onclick="showAddTaskForm()">＋ Ajouter une tâche</button></div>`+
- (ts.length?ts.map(t=>`<div class="task ${t.status==="done"?"done":""}"><div class="row"><div class="grow"><b>${esc(t.task)}</b><div class="small">⚓ ${esc(t.boat_name)} · 👤 ${esc(t.operator_name||"Non renseigné")}</div>${t.task_comment?`<div class="small" style="margin-top:5px">💬 ${esc(t.task_comment)}</div>`:""}${Array.isArray(t.photo_urls)&&t.photo_urls.length?`<div class="small" style="margin-top:6px">📷 ${t.photo_urls.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Voir la photo ${i+1}</a>`).join(" · ")}</div>`:""}</div><span class="pill ${t.status==="done"?"ok":"warn"}">${t.status==="done"?"✓ Réalisée":"À faire"}</span></div><div class="row" style="margin-top:8px"><button class="secondary" onclick="showEditTaskForm('${t.id}')">✎ Modifier</button>${t.status!=="done"?`<button onclick="completeTask('${t.id}')">✓ Marquer réalisée</button>`:`<button class="secondary" onclick="uncompleteTask('${t.id}')">↩ Dévalider</button>`}<button class="danger" onclick="deleteTask('${t.id}')">Supprimer</button></div></div>`).join(""):`<p class="muted">Aucune tâche pour cette journée.</p>`);
+ (ts.length?ts.map(t=>`<div class="task ${t.status==="done"?"done":""}"><div class="row"><div class="grow"><b>${esc(t.task)}</b>${Number(t.reschedule_count||0)>0?`<div class="small" style="color:#9a3412;font-weight:600">↻ Replanifiée ${Number(t.reschedule_count)} fois</div>`:""}<div class="small">⚓ ${esc(t.boat_name)} · 👤 ${esc(t.operator_name||"Non renseigné")}</div>${t.status==="done"&&t.completion_notes?`<div class="small" style="margin-top:5px">🛠️ ${esc(t.completion_notes)}</div>`:""}${t.task_comment?`<div class="small" style="margin-top:5px">💬 ${esc(t.task_comment)}</div>`:""}${Array.isArray(t.photo_urls)&&t.photo_urls.length?`<div class="small" style="margin-top:6px">📷 ${t.photo_urls.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Voir la photo ${i+1}</a>`).join(" · ")}</div>`:""}</div><span class="pill ${t.status==="done"?"ok":"warn"}">${t.status==="done"?"✓ Réalisée":"À faire"}</span></div><div class="row" style="margin-top:8px"><button class="secondary" onclick="showEditTaskForm('${t.id}')">✎ Modifier</button>${t.status!=="done"?`<button onclick="showCompleteTaskForm('${t.id}')">✓ Marquer réalisée</button>`:`<button class="secondary" onclick="uncompleteTask('${t.id}')">↩ Dévalider</button>`}<button class="danger" onclick="deleteTask('${t.id}')">Supprimer</button></div></div>`).join(""):`<p class="muted">Aucune tâche pour cette journée.</p>`);
 }
 function selectDay(ds){selectedDate=ds;renderCalendar()}
 function moveMonth(n){calDate.setMonth(calDate.getMonth()+n);renderCalendar()}
@@ -402,7 +402,7 @@ function showAddTaskForm(){
  <div class="grid">
   <div><label>Date</label><input id="newTaskDate" type="date" value="${esc(selectedDate)}"></div>
   <div><label>Bateau / lieu</label><select id="newTaskBoat">${BOATS.map(b=>`<option>${esc(b)}</option>`).join("")}</select></div>
-  <div><label>Opérateur <span class="muted">(facultatif)</span></label><input id="newTaskOperator" placeholder="Nom de l'opérateur"></div>
+  <div><label>Personne(s) prévue(s) <span class="muted">(facultatif)</span></label><input id="newTaskOperator" placeholder="Noms des personnes prévues"></div>
   <div style="grid-column:1/-1"><label>Tâche</label><textarea id="newTaskText" rows="3" placeholder="Décrire la tâche"></textarea></div>
   <div style="grid-column:1/-1"><label>Commentaire <span class="muted">(facultatif)</span></label><textarea id="newTaskComment" rows="2" placeholder="Précision, consigne ou remarque"></textarea></div>
   <div style="grid-column:1/-1"><label>Photo(s) de la tâche</label><input id="newTaskPhotos" type="file" accept="image/*" capture="environment" multiple><div class="small">Les photos seront stockées dans Supabase et les liens apparaîtront dans la tâche.</div></div>
@@ -420,11 +420,11 @@ function showEditTaskForm(id){
  form.id="editTaskForm";
  form.className="card";
  const photos=Array.isArray(t.photo_urls)?t.photo_urls:[];
- form.innerHTML=`<h3 style="margin-top:0">✎ Modifier la tâche</h3>
+ form.innerHTML=`<h3 style="margin-top:0">✎ Modifier la tâche</h3>${Number(t.reschedule_count||0)>0?`<p class="small" style="color:#9a3412;font-weight:600">↻ Cette tâche a déjà été replanifiée ${Number(t.reschedule_count)} fois.</p>`:""}
  <div class="grid">
   <div><label>Date</label><input id="editTaskDate" type="date" value="${esc(t.task_date||"")}"></div>
   <div><label>Bateau / lieu</label><select id="editTaskBoat">${BOATS.map(b=>`<option ${b===t.boat_name?"selected":""}>${esc(b)}</option>`).join("")}</select></div>
-  <div><label>Opérateur</label><input id="editTaskOperator" value="${esc(t.operator_name||"")}"></div>
+  <div><label>${t.status==="done"?"Personne(s) ayant réalisé le travail":"Personne(s) prévue(s)"}</label><input id="editTaskOperator" value="${esc(t.operator_name||"")}"></div>
   <div style="grid-column:1/-1"><label>Tâche</label><textarea id="editTaskText" rows="3">${esc(t.task||"")}</textarea></div>
   <div style="grid-column:1/-1"><label>Commentaire <span class="muted">(facultatif)</span></label><textarea id="editTaskComment" rows="2" placeholder="Précision, consigne ou remarque">${esc(t.task_comment||"")}</textarea></div>
   ${photos.length?`<div style="grid-column:1/-1"><label>Photos actuelles</label><div class="small">${photos.map((u,i)=>`<label style="display:block;margin:5px 0"><input type="checkbox" class="editTaskKeepPhoto" data-url="${esc(u)}" checked> <a href="${esc(u)}" target="_blank" rel="noopener">Voir la photo ${i+1}</a></label>`).join("")}</div></div>`:""}
@@ -514,27 +514,34 @@ async function deleteTask(id){
 async function uncompleteTask(id){
  const t=tasks.find(x=>x.id===id); if(!t || t.status!=="done")return;
  if(!confirm("Dévalider cette tâche et la remettre dans les tâches à faire ?"))return;
- const {error}=await client.from("tasks").update({status:"todo",completed_at:null,completed_by:null}).eq("id",id);
+ const {error}=await client.from("tasks").update({status:"todo",completed_at:null,completed_by:null,completion_notes:null,operator_name:null}).eq("id",id);
  if(error){alert("Impossible de dévalider la tâche : "+error.message);return}
  await refresh();
  renderCalendar();
  alert("↩ Tâche remise dans les tâches à faire.");
 }
 
-async function completeTask(id){
- const t=tasks.find(x=>x.id===id); if(!t)return;
- let operator=(t.operator_name||"").trim();
- if(!operator){
-   operator=prompt("Nom de l'opérateur obligatoire pour marquer cette tâche comme réalisée :","");
-   if(operator===null)return;
-   operator=operator.trim();
-   if(!operator){alert("Un nom d'opérateur est obligatoire pour valider la tâche.");return}
- }
- const {error}=await client.from("tasks").update({status:"done",operator_name:operator,completed_at:new Date().toISOString(),completed_by:profile?.id||null}).eq("id",id);
- if(error){alert("Impossible d'enregistrer la tâche : "+error.message);return}
- await refresh();
- renderCalendar();
- alert("✓ Tâche enregistrée comme réalisée.");
+function showCompleteTaskForm(id){
+ const t=tasks.find(x=>x.id===id);if(!t)return;
+ document.getElementById("completeTaskForm")?.remove();
+ const form=document.createElement("div");form.id="completeTaskForm";form.className="card";
+ form.innerHTML=`<h3 style="margin-top:0">✓ Valider la réalisation de la tâche</h3>
+ <p class="small"><b>${esc(t.task)}</b> · ${esc(t.boat_name||"")}</p>
+ <div><label>Personne(s) ayant réellement réalisé le travail <span style="color:#b91c1c">*</span></label><input id="completedTaskPeople" placeholder="Nom(s) et prénom(s)" required></div>
+ <div style="margin-top:10px"><label>Problème rencontré et/ou réparation effectuée <span style="color:#b91c1c">*</span></label><textarea id="completedTaskNotes" rows="4" placeholder="Décrire le problème constaté et/ou comment il a été réparé" required></textarea></div>
+ <div class="row" style="margin-top:10px"><button onclick="saveTaskCompletion('${t.id}')">Confirmer la réalisation</button><button class="secondary" onclick="document.getElementById('completeTaskForm').remove()">Annuler</button></div>
+ <div id="completeTaskMsg" class="small" style="margin-top:8px"></div>`;
+ document.getElementById("dayPanel").prepend(form);
+}
+async function saveTaskCompletion(id){
+ const t=tasks.find(x=>x.id===id);if(!t)return;
+ const people=document.getElementById("completedTaskPeople")?.value.trim()||"";
+ const notes=document.getElementById("completedTaskNotes")?.value.trim()||"";
+ if(!people||!notes){setMsg("completeTaskMsg","Les personnes ayant réalisé le travail et le problème/la réparation sont obligatoires.",true);return}
+ const button=document.querySelector('#completeTaskForm button:not(.secondary)');button?.setAttribute('disabled','disabled');
+ const {error}=await client.from("tasks").update({status:"done",operator_name:people,completion_notes:notes,completed_at:new Date().toISOString(),completed_by:profile?.id||null}).eq("id",id);
+ if(error){setMsg("completeTaskMsg","Impossible d'enregistrer la réalisation : "+error.message,true);button?.removeAttribute('disabled');return}
+ document.getElementById("completeTaskForm")?.remove();await refresh();renderCalendar();alert("✓ Tâche réalisée et compte rendu enregistré.");
 }
 
 function openChecklist(id){currentBoat=boats.find(b=>b.id===id);currentItems=items.filter(i=>i.boat_id===id);if(["Paris Iéna","Paris Trocadéro"].includes(currentBoat?.name))currentItems=currentItems.filter(i=>!String(i.title||"").toLowerCase().includes("essai propulseur d\u0027étrave")&&!String(i.title||"").toLowerCase().includes("essai propulseur d")).filter(i=>!(/propulseur d.{0,2}étrave/i).test(i.title||""));answers={};photos={};checklistTechName="";checklistDate=isoDate(new Date());checklistGeneralComment="";renderChecklist();showPage("checklist")}
@@ -1088,11 +1095,10 @@ function renderChecklist(){
  const date=checklistDate||isoDate(new Date());
  document.getElementById("page-checklist").innerHTML=`<div class="card"><div class="row"><button class="secondary" onclick="showPage('home')">← Retour</button><div class="grow"><h2 style="margin:0">🔧 Technique — ${esc(b.name)}</h2></div></div><p class="small">Renseignez les points ci-dessous. Le nom du technicien et la date sont conservés pendant toute la checklist.</p></div>`+
  currentItems.map((it,n)=>{let a=answers[it.id]||{};return `<div class="item"><div class="item-title">${n+1}. ${esc(it.title)}</div><div class="choices"><button class="${a.status==="ok"?"sel-ok":""}" onclick="answer('${it.id}','ok')">✓ Conforme</button><button class="${a.status==="anomaly"?"sel-anom":""}" onclick="answer('${it.id}','anomaly')">⚠ Anomalie</button><button class="${a.status==="na"?"sel-na":""}" onclick="answer('${it.id}','na')">— N/A</button></div>${a.status==="anomaly"?`<div class="anomaly"><label>Description obligatoire</label><textarea id="desc-${it.id}" oninput="answers['${it.id}'].desc=this.value" placeholder="Décrire l'anomalie">${esc(a.desc||"")}</textarea>${levelInputs(it,a)}<label>Photo(s)</label><input type="file" accept="image/*" capture="environment" multiple onchange="addPhotos('${it.id}',this.files)"><div class="photos">${(a.photos||[]).map(p=>`<img src="${p}">`).join("")}</div></div>`:""}</div>`}).join("")+
- `<div class="card"><button class="sel-ok" style="width:100%;margin-bottom:12px" onclick="setAllChecklistConforme()">✓ Tout conforme — valider tous les points</button><p class="small">À utiliser uniquement si tous les points ont été vérifiés et sont conformes.</p></div>`+
+ 
  `<div class="card"><h3 style="margin-top:0">👤 Informations de la checklist</h3><label>Nom du technicien</label><input id="techName" value="${esc(tech)}" placeholder="Nom et prénom" oninput="checklistTechName=this.value"><label>Date</label><input id="techDate" type="date" value="${esc(date)}" onchange="checklistDate=this.value"><label>💬 Commentaire <span class="small">(facultatif)</span></label><textarea id="checklistGeneralComment" rows="4" placeholder="Ajouter un commentaire (facultatif)" oninput="checklistGeneralComment=this.value">${esc(checklistGeneralComment||"")}</textarea><div style="margin-top:12px"><button style="width:100%" onclick="validateChecklist()">✓ Valider et préparer l'e-mail</button></div><p class="small">Après validation, vous revenez sur la liste des checklists.</p></div>`;
 }
 
-function setAllChecklistConforme(){currentItems.forEach(it=>{answers[it.id]=answers[it.id]||{};answers[it.id].status="ok";answers[it.id].desc="";answers[it.id].levels=answers[it.id].levels||{};});renderChecklist()}
 function answer(id,status){answers[id]=answers[id]||{};answers[id].status=status;renderChecklist()}
 function setLevelQty(id,key,value){answers[id]=answers[id]||{};answers[id].levels=answers[id].levels||{};answers[id].levels[key]=value}
 function addPhotos(id,files){answers[id]=answers[id]||{};answers[id].photos=answers[id].photos||[];answers[id].photoFiles=answers[id].photoFiles||[];[...files].forEach(f=>{answers[id].photoFiles.push(f);let r=new FileReader();r.onload=()=>{answers[id].photos.push(r.result);renderChecklist()};r.readAsDataURL(f)})}

@@ -137,3 +137,9 @@ Exécuter permissions_multi_compte.sql après création des comptes Auth :
 Le compte navigants peut réaliser les check-lists, consulter l'historique complet et ajouter les photos/valeurs saisies depuis les check-lists. Il ne peut pas accéder aux autres tables/modules ni administrer les référentiels.
 
 Les alertes par anomalie TECHNIQUE sont préparées vers a.zinzius@vedettesdeparis.com. Aucun e-mail n'est préparé si la check-list ne contient aucune anomalie (un simple commentaire ne déclenche pas l'alerte).
+
+
+MISE À JOUR DU PLANNING – VALIDATION DES TÂCHES
+Avant d’utiliser la nouvelle validation des tâches, exécuter dans Supabase > SQL Editor le fichier planning_completion_migration.sql.
+Lorsqu’une tâche est marquée comme réalisée, les champs « Personne(s) ayant réellement réalisé le travail » et « Problème rencontré et/ou réparation effectuée » sont obligatoires. Les noms prévus ne sont pas repris automatiquement : il faut saisir les personnes réellement intervenues.
+En cas de dévalidation, les informations de réalisation sont effacées et la tâche revient à faire.
